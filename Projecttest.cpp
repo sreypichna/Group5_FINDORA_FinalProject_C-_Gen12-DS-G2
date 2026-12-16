@@ -36,29 +36,45 @@ public:
 };
 class ItemNode {
 private:
-    int id;
+    string id;
     string name;
     string status;
+    string Type;
     string location;
     string date;
+    string Category;
+    string Brand;
+    string Color;
+    string Features;
+    string Material;
+    string historyLog;
     Student reporter;
     ItemNode* prev;
     ItemNode* next;
 
 public:
 
-    ItemNode(int itemId, string itemName, string itemStatus,
-             string loc = "N/A", string reportDate = "N/A", Student stu = Student()) {
+    ItemNode(string itemId, string itemName, string itemType,
+             string loc = "N/A", string reportDate = "N/A", string Cate = "Others", string brand = "N/A",
+             string col = "N/A", string Feature = "N/A", string Mat = "N/A", Student stu = Student()) {
         id = itemId;
         name = itemName;
-        status = itemStatus;
+        status = "Active";
+        Type = itemType;
         location = loc;
         date = reportDate;
+        Category = Cate;
+        Brand = brand;
+        Color = col;
+        Features = Feature;
+        Material = Mat;
+        historyLog = "Reported as " + itemType + " on " + reportDate + " at " + loc;
         reporter = stu;
         prev = nullptr;
         next = nullptr;
+
     }
-    int getId() {
+    string getId() {
         return id;
     }
     string getName() {
@@ -73,6 +89,25 @@ public:
     string getDate() {
         return date;
     }
+    string getCategory() {
+        return Category;
+    }
+    string getBrand() {
+        return Brand;
+    }
+    string getColor() {
+        return Color;
+    }
+    string getFeatures() {
+        return Features;
+    }
+    string getMaterial() {
+        return Material;
+    }
+    string getType() {
+        return Type;
+    }
+
     Student getReporter() {
         return reporter;
     }
@@ -88,6 +123,23 @@ public:
     void setNext(ItemNode* nextNode) {
         next = nextNode;
     }
+    void setCategory(string newCategory) {
+        Category = newCategory;
+        addHistoryNote("Staff updated category to: " + newCategory);
+    }
+    string getHistoryLog() {
+        return historyLog;
+    }
+
+    void addHistoryNote(string note) {
+        historyLog += "\n -> " + note;
+    }
+
+    void archiveItem(string note = "Item claimed/resolved") {
+        status = "Archived";
+        addHistoryNote(note);
+    }
+
 };
 class ItemDLL {
 private:
@@ -95,15 +147,37 @@ private:
     ItemNode* tail;
     int itemCount;
     string listType;
-    int itemId;
-public:
+    int num;
 
-    ItemDLL(string type = "General", int startId = 101) {
+    string generateId() {
+        string prefix = (listType == "Found") ? "F" : "L";
+        string numStr = to_string(num);
+        while (numStr.length() < 3) {
+            numStr = "0" + numStr;
+        }
+        num++;
+        return prefix + numStr;
+    }
+
+
+public:
+    ItemNode* findNodeById(string id) {
+        ItemNode* current = head;
+        while (current != nullptr) {
+            if (current->getId() == id) {
+                return current;
+            }
+            current = current->getNext();
+        }
+        return nullptr;
+    }
+
+    ItemDLL(string type = "lost") {
         head = nullptr;
         tail = nullptr;
         itemCount = 0;
         listType = type;
-        itemId = startId;
+        num = 1;
     }
 
     ~ItemDLL() {
@@ -115,10 +189,14 @@ public:
         }
     }
 
-    void addItem(string name, string location = "N/A",
-                 string date = "N/A", Student stu = Student(), bool showUpdate = true) {
-        ItemNode* newNode = new ItemNode(itemId, name, listType, location, date, stu);
+    void addItem(string name, string location = "N/A", string date = "N/A",
+                 string category = "Others", string brand = "N/A", string color = "N/A",
+                 string features = "N/A", string material = "N/A",
+                 Student stu = Student(), bool showUpdate = true) {
 
+        string itemId = generateId();
+        ItemNode* newNode = new ItemNode(itemId, name, listType, location, date,
+                                         category, brand, color, features, material, stu);
         if (head == nullptr) {
             head = tail = newNode;
         } else {
@@ -132,12 +210,9 @@ public:
             cout << "\nItem added successfully! Your Item ID is: [" << itemId << "]\n";
             displayUpdatedList();
         }
-
-        itemId++;
     }
 
-
-    void deleteItem(int id) {
+    void deleteItem(string id) {
         if (head == nullptr) {
             cout << "\nList is empty. Nothing to delete.\n";
             return;
@@ -172,7 +247,7 @@ public:
         cout << "\nItem deleted successfully!\n";
         displayUpdatedList();
     }
-    void searchItem(int id) {
+    void searchItem(string id) {
         if (head == nullptr) {
             cout << "\nList is empty. No items to search.\n";
             return;
@@ -271,4 +346,250 @@ public:
             cout << "No matching item found.\n";
         }
     }
+    void manageItemsByCategory(ItemDLL& foundList) {
+        string categories[5] = {
+            "Electronics",
+            "Personal Belongings",
+            "School Supplies",
+            "Clothing",
+            "Others"
+        };
+        int choice;
+
+        while (true) {
+            cout << "\n===== Manage Items By Category =====\n";
+            for (int i = 0; i < 5; i++) {
+                cout << i + 1 << ". " << categories[i] << "\n";
+            }
+            cout << "0. Back\n";
+            cout << "Enter your choice: ";
+            cin >> choice;
+
+            if (choice == 0) {
+                return;
+            } else if (choice >= 1 && choice <= 5) {
+                showCategoryItems(categories[choice - 1], foundList);
+            } else {
+                cout << "Invalid choice! Choose again.\n";
+            }
+        }
+    }
+
+    void showCategoryItems(string Category, ItemDLL& foundList) {
+        string categories[5] = {
+            "Electronics",
+            "Personal Belongings",
+            "School Supplies",
+            "Clothing",
+            "Others"
+        };
+        int choice;
+
+        while (true) {
+            cout << "\n===== " << Category << " Items =====\n";
+
+            cout << "--- ACTIVE LOST ITEMS ---\n";
+            ItemNode* current = head;
+            bool foundLost = false;
+            while (current != nullptr) {
+                if (current->getCategory() == Category && current->getStatus() == "Active") {
+                    cout << "[" << current->getId() << "] " << current->getName()
+                         << " | Location: " << current->getLocation()
+                         << " | Date: " << current->getDate() << "\n";
+                    foundLost = true;
+                }
+                current = current->getNext();
+            }
+            if (!foundLost) {
+                cout << "No active lost items in this category.\n";
+            }
+
+            cout << "\n--- ACTIVE FOUND ITEMS ---\n";
+            ItemNode* currentFound = foundList.head;
+            bool foundAny = false;
+            while (currentFound != nullptr) {
+                if (currentFound->getCategory() == Category && currentFound->getStatus() == "Active") {
+                    cout << "[" << currentFound->getId() << "] " << currentFound->getName()
+                         << " | Location: " << currentFound->getLocation()
+                         << " | Date: " << currentFound->getDate() << "\n";
+                    foundAny = true;
+                }
+                currentFound = currentFound->getNext();
+            }
+            if (!foundAny) {
+                cout << "No active found items in this category.\n";
+            }
+
+            cout << "\nOptions:\n";
+            cout << "1. View Item Detail\n";
+            cout << "2. View Item History\n";
+            cout << "3. Archive an Item (Mark Claimed/Resolved)\n";
+            cout << "4. View Archived Items in " << Category << "\n";
+            cout << "5. Assign / Move Item to Another Category\n";
+            cout << "0. Back\n";
+            cout << "Enter choice: ";
+            cin >> choice;
+
+            if (choice == 0) {
+                return;
+            } else if (choice == 1) {
+                string id;
+                cout << "Enter Item ID: ";
+                cin >> id;
+                ItemNode* item = findNodeById(id);
+                if (item == nullptr) item = foundList.findNodeById(id);
+
+                if (item != nullptr && item->getCategory() == Category && item->getStatus() == "Active") {
+                    showSelectedItemDetail(item);
+                } else {
+                    cout << "Active item not found in this category.\n";
+                }
+            } else if (choice == 2) {
+                string id;
+                cout << "Enter Item ID: ";
+                cin >> id;
+                ItemNode* item = findNodeById(id);
+                if (item == nullptr) item = foundList.findNodeById(id);
+
+                if (item != nullptr && item->getCategory() == Category) {
+                    showSelectedItemHistory(item);
+                } else {
+                    cout << "Item not found in this category.\n";
+                }
+            } else if (choice == 3) {
+                string id;
+                cout << "Enter Item ID to archive: ";
+                cin >> id;
+                ItemNode* item = findNodeById(id);
+                if (item == nullptr) item = foundList.findNodeById(id);
+
+                if (item != nullptr && item->getCategory() == Category && item->getStatus() == "Active") {
+                    item->archiveItem("Archived from " + Category + " menu.");
+                    cout << "Item [" << id << "] moved to archive!\n";
+                } else {
+                    cout << "Active item not found in this category.\n";
+                }
+            } else if (choice == 4) {
+                showArchivedCategoryItems(Category, foundList);
+            } else if (choice == 5) {
+                string id;
+                int newCatChoice;
+                cout << "Enter Item ID to assign/move: ";
+                cin >> id;
+                ItemNode* item = findNodeById(id);
+                if (item == nullptr) item = foundList.findNodeById(id);
+
+                if (item != nullptr && item->getCategory() == Category && item->getStatus() == "Active") {
+                    cout << "\nSelect New Category for [" << item->getId() << "] " << item->getName() << ":\n";
+                    for (int i = 0; i < 5; i++) {
+                        cout << i + 1 << ". " << categories[i] << "\n";
+                    }
+                    cout << "Enter choice (1-5): ";
+                    cin >> newCatChoice;
+
+                    if (newCatChoice >= 1 && newCatChoice <= 5) {
+                        item->setCategory(categories[newCatChoice - 1]);
+                        cout << "Item moved to " << categories[newCatChoice - 1] << "!\n";
+                    } else {
+                        cout << "Invalid category choice.\n";
+                    }
+                } else {
+                    cout << "Active item not found in this category.\n";
+                }
+            } else {
+                cout << "Invalid choice!\n";
+            }
+        }
+    }
+
+    void showArchivedCategoryItems(string Category, ItemDLL& foundList) {
+        int choice;
+        while (true) {
+            cout << "\n===== ARCHIVED " << Category << " ITEMS =====\n";
+            bool found = false;
+
+            ItemNode* current = head;
+            while (current != nullptr) {
+                if (current->getCategory() == Category && current->getStatus() == "Archived") {
+                    cout << "[" << current->getId() << "] " << current->getName() << " (Lost - Archived)\n";
+                    found = true;
+                }
+                current = current->getNext();
+            }
+
+            ItemNode* currentFound = foundList.head;
+            while (currentFound != nullptr) {
+                if (currentFound->getCategory() == Category && currentFound->getStatus() == "Archived") {
+                    cout << "[" << currentFound->getId() << "] " << currentFound->getName() << " (Found - Archived)\n";
+                    found = true;
+                }
+                currentFound = currentFound->getNext();
+            }
+
+            if (!found) {
+                cout << "No archived items in this category.\n";
+                return;
+            }
+
+            cout << "\n1. View Archived Item Detail\n";
+            cout << "0. Back\n";
+            cout << "Enter choice: ";
+            cin >> choice;
+
+            if (choice == 0) {
+                return;
+            } else if (choice == 1) {
+                string id;
+                cout << "Enter Archived Item ID: ";
+                cin >> id;
+                ItemNode* item = findNodeById(id);
+                if (item == nullptr) item = foundList.findNodeById(id);
+
+                if (item != nullptr && item->getCategory() == Category && item->getStatus() == "Archived") {
+                    showArchivedItemDetail(item);
+                } else {
+                    cout << "Archived item not found in this category.\n";
+                }
+            } else {
+                cout << "Invalid choice!\n";
+            }
+        }
+    }
+
+    void showSelectedItemDetail(ItemNode* item) {
+        if (item == nullptr) return;
+        cout << "==========================================\n";
+        cout << "               ITEM DETAILS               \n";
+        cout << "==========================================\n";
+        cout << "Item ID          : " << item->getId() << "\n";
+        cout << "Item Name        : " << item->getName() << "\n";
+        cout << "Category         : " << item->getCategory() << "\n";
+        cout << "Type             : " << item->getType() << "\n";
+        cout << "Color            : " << item->getColor() << "\n";
+        cout << "Brand            : " << item->getBrand() << "\n";
+        cout << "Material         : " << item->getMaterial() << "\n";
+        cout << "Special Features : " << item->getFeatures() << "\n";
+        cout << "Location         : " << item->getLocation() << "\n";
+        cout << "Date             : " << item->getDate() << "\n";
+        cout << "Status           : " << item->getStatus() << "\n";
+        item->getReporter().displayStudent();
+        cout << "==========================================\n";
+    }
+
+    void showSelectedItemHistory(ItemNode* item) {
+        if (item == nullptr) return;
+        cout << "\n===== ITEM HISTORY [" << item->getId() << " - " << item->getName() << "] =====\n";
+        cout << item->getHistoryLog() << "\n";
+        cout << "==========================================\n";
+    }
+
+    void showArchivedItemDetail(ItemNode* item) {
+        if (item == nullptr) return;
+        cout << "\n===== ARCHIVED ITEM DETAILS =====\n";
+        showSelectedItemDetail(item);
+        cout << "--- Archive History ---\n";
+        cout << item->getHistoryLog() << "\n";
+        cout << "=================================\n";
+    }
 };
+
