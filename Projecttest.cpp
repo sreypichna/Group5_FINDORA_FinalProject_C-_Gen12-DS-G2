@@ -247,7 +247,7 @@ public:
         cout << "\nItem deleted successfully!\n";
         displayUpdatedList();
     }
-    void searchItem(string id) {
+    void searchItem(string name) {
         if (head == nullptr) {
             cout << "\nList is empty. No items to search.\n";
             return;
@@ -255,7 +255,7 @@ public:
 
         ItemNode* current = head;
         while (current != nullptr) {
-            if (current->getId() == id) {
+            if (current->getName()  == name) {
                 cout << "\n===== ITEM FOUND =====\n\n";
                 cout << "ID: " << current->getId() << "\n";
                 cout << "Name: " << current->getName() << "\n";
@@ -269,7 +269,7 @@ public:
             current = current->getNext();
         }
 
-        cout << "\nItem with ID " << id << " not found.\n";
+        cout << "\nItem with Name " << name << " not found.\n";
     }
 
     void displayForward() {
